@@ -25,6 +25,9 @@ internal sealed class MarvinOptions
     [ConfigurationKeyName("Skills:Directory")]
     public string? SkillsDirectory { get; set; }
 
+    [ConfigurationKeyName("Config:Directory")]
+    public string? ConfigDirectory { get; set; }
+
     [ConfigurationKeyName("Marvin:LogTranscripts")]
     public bool LogTranscripts { get; set; }
 
@@ -36,4 +39,7 @@ internal sealed class MarvinOptions
 
     [ConfigurationKeyName("OTEL_EXPORTER_OTLP_ENDPOINT")]
     public string? OtlpEndpoint { get; set; }
+
+    internal string ResolveConfigDirectory() =>
+        Path.GetFullPath(string.IsNullOrWhiteSpace(ConfigDirectory) ? "config" : ConfigDirectory, AppContext.BaseDirectory);
 }

@@ -5,7 +5,12 @@ services:
     ports:
       - "${MARVIN_HOST_IP:-0.0.0.0}:${MARVIN_HOST_PORT:-5678}:${MARVIN_CONTAINER_PORT:-8080}"
     volumes:
-      - ../skills:/app/skills:ro
+      - type: bind
+        source: ../config
+        target: /app/config
+        read_only: true
+        bind:
+          create_host_path: false
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       Kestrel__Endpoints__Http__Url: "http://0.0.0.0:${MARVIN_CONTAINER_PORT:-8080}"

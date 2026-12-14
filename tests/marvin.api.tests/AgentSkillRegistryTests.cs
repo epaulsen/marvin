@@ -39,6 +39,26 @@ public sealed class AgentSkillRegistryTests
         Assert.Contains("current_temperature", skill.Instructions, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void DiscoversSkillsInConfiguredDirectory()
+    {
+        using var directory = new TemporaryDirectory();
+        WriteSkill(Path.Combine(directory.Path, "skills"), "sample", """
+            ---
+            name: sample
+            description: Sample skill.
+            ---
+            Instructions.
+            """);
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Config:Directory"] = directory.Path
+        }).Build();
+        var registry = new AgentSkillRegistry(TestServices.Marvin(configuration), NullLogger<AgentSkillRegistry>.Instance);
+
+        Assert.Equal("sample", Assert.Single(registry.Discover()).Name);
+    }
+
     private static AgentSkillRegistry CreateRegistry(string directory)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>

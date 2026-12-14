@@ -18,7 +18,7 @@ internal sealed class AgentSkillRegistry
         var configuredDirectory = options.Value.SkillsDirectory;
         skillsDirectory = Path.GetFullPath(
             string.IsNullOrWhiteSpace(configuredDirectory)
-                ? Path.Combine(AppContext.BaseDirectory, "skills")
+                ? Path.Combine(options.Value.ResolveConfigDirectory(), "skills")
                 : configuredDirectory,
             AppContext.BaseDirectory);
         this.logger = logger;
