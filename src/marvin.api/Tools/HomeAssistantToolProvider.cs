@@ -14,6 +14,11 @@ internal interface IAgentToolSession : IAsyncDisposable
 {
     IReadOnlyList<ChatTool> Tools { get; }
     Task<AgentToolResult> CallAsync(string name, string arguments, CancellationToken cancellationToken);
+    async Task<bool> RefreshAssistExposureAsync(CancellationToken cancellationToken)
+    {
+        var result = await CallAsync("homeassistant__GetLiveContext", "{}", cancellationToken);
+        return !result.IsError;
+    }
 }
 
 internal sealed record AgentToolResult(string Content, bool IsError = false);

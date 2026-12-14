@@ -146,6 +146,21 @@ Gatewayen krever ikke at Home Assistant eksponeres mot internett. Når MCP er
 aktivert, feiler taleturen hvis MCP-tilkoblingen ikke virker.
 Verktøykall logges med navn, status og varighet, men uten argumenter og resultater.
 
+Når MCP er aktivert, holder Marvin også en lokal smarthuskontekst i minnet.
+Områder, aliaser og Assist-eksponerte lys og klimaenheter oppdateres hvert femte
+minutt. Tilstand oppdateres fortløpende via Home Assistants WebSocket-API.
+Temperatur og fuktighet hentes fra sensorene valgt i områdeinnstillingene,
+men bare når sensorene er eksponert for Assist. Bare eksponerte entiteter lagres
+i tilstandscachen; Home Assistants tilstandsoppslag inneholder likevel alle
+tilstander, som filtreres før lagring. Konteksten sendes til OpenAI med hver
+forespørsel; handlinger utføres fortsatt med MCP-verktøy.
+
+Områderegisteret og eksponeringslisten krever en Home Assistant-bruker med
+tilstrekkelige rettigheter; eksponeringslisten krever administrator. Hvis
+konteksten ikke kan hentes eller forbindelsen brytes, fortsetter Marvin uten
+forhåndslastet kontekst og bruker tilgjengelige MCP-verktøy som før. Endringer
+i eksponering kan bruke opptil fem minutter på å gjenspeiles i katalogen.
+
 ### Agent Skills
 
 Ferdigheter følger det åpne [Agent Skills-formatet](https://agentskills.io/specification):

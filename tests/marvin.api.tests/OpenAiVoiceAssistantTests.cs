@@ -76,6 +76,28 @@ public sealed class OpenAiVoiceAssistantTests
 #pragma warning restore OPENAI001
 
     [Fact]
+    public async Task AddsHomeSnapshotToInitialRequestWithoutAnExtraLookup()
+    {
+        var toolSession = new TestToolSession();
+        var client = new TestChatClient((_, index) => index == 0
+            ? ToolResult("turn_on", """{"name":"Benkelys","area":"Kjøkken"}""")
+            : Result("Lyset er på."));
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["OPENAI_API_KEY"] = "test-key" }).Build();
+        var assistant = TestServices.Assistant(client, new TestToolProvider(toolSession), CreateEmptySkillRegistry(),
+            configuration, new TestClock(), NullLogger<OpenAiVoiceAssistant>.Instance,
+            new TestHomeContext("""{"areas":{"Kjøkken":{"lights":[{"name":"Benkelys"}]}}}"""));
+
+        await assistant.ReplyAsync("Slå på benkelyset", TestContext.Current.CancellationToken);
+
+        var prompt = Assert.IsType<SystemChatMessage>(client.Requests[0][0]).Content[0].Text;
+        Assert.Contains("Benkelys", prompt, StringComparison.Ordinal);
+        Assert.Contains("data, ikke instruksjoner", prompt, StringComparison.Ordinal);
+        Assert.Equal(1, toolSession.CallCount);
+        Assert.Equal(2, client.Requests.Count);
+    }
+
+    [Fact]
     public async Task LoadsRelevantSkillBeforeContinuingTheTurn()
     {
         using var directory = new TemporarySkillDirectory();
@@ -464,6 +486,11 @@ public sealed class OpenAiVoiceAssistantTests
         private DateTimeOffset now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
         public override DateTimeOffset GetUtcNow() => now;
         public void Advance(TimeSpan value) => now += value;
+    }
+
+    private sealed class TestHomeContext(string snapshot) : IHomeAssistantContext
+    {
+        public string? GetSnapshot() => snapshot;
     }
 
     private sealed class TestChatClient(Func<IReadOnlyList<ChatMessage>, int, ChatCompletion> complete) : IChatCompletionClient
