@@ -16,14 +16,15 @@ internal static class TestServices
         new(Marvin(configuration), client);
 
     internal static OpenAiVoiceAssistant Assistant(IChatCompletionClient client, IAgentToolProvider provider,
-        AgentSkillRegistry skills, IConfiguration configuration, TimeProvider clock, ILogger<OpenAiVoiceAssistant> logger)
+        AgentSkillRegistry skills, IConfiguration configuration, TimeProvider clock, ILogger<OpenAiVoiceAssistant> logger,
+        IHomeAssistantContext? homeContext = null)
     {
         var options = Marvin(configuration);
         var telemetry = Telemetry(configuration);
         var dispatcher = new AgentToolDispatcher(new AskUserTool(), new LoadSkillTool(),
             new ToolCallExecutor(options, telemetry, logger));
         return new OpenAiVoiceAssistant(client, provider, skills, options, telemetry,
-            dispatcher, clock, logger);
+            dispatcher, clock, logger, homeContext);
     }
 
     internal static TranscribingVoiceTurnProcessor Processor(IVoiceTranscriber transcriber, IVoiceSynthesizer synthesizer,

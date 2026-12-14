@@ -26,6 +26,14 @@ internal sealed class HomeAssistantToolSession : IAgentToolSession
 
     public IReadOnlyList<ChatTool> Tools { get; }
 
+    public async Task<bool> RefreshAssistExposureAsync(CancellationToken cancellationToken)
+    {
+        if (!tools.TryGetValue("homeassistant__GetLiveContext", out var tool))
+            return false;
+        var result = await tool.CallAsync(new Dictionary<string, object?>(), cancellationToken: cancellationToken);
+        return result.IsError != true;
+    }
+
     public async Task<AgentToolResult> CallAsync(string name, string arguments, CancellationToken cancellationToken)
     {
         if (!tools.TryGetValue(name, out var tool) || arguments.Length > 32_768)
