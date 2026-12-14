@@ -53,6 +53,53 @@ public sealed class OpenAiVoiceAssistantTests
         Assert.True(toolSession.Disposed);
     }
 
+    [Fact]
+    public async Task ReadsSystemPromptAgainForEachTurn()
+    {
+        using var directory = new TemporarySkillDirectory();
+        var path = Path.Combine(directory.Path, "PROMPT.md");
+        await File.WriteAllTextAsync(path, "Første prompt", TestContext.Current.CancellationToken);
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["OPENAI_API_KEY"] = "test-key",
+            ["Config:Directory"] = directory.Path
+        }).Build();
+        var client = new TestChatClient((_, _) => Result("Svar"));
+        var assistant = TestServices.Assistant(client, new TestToolProvider(), CreateEmptySkillRegistry(),
+            configuration, new TestClock(), NullLogger<OpenAiVoiceAssistant>.Instance);
+
+        await assistant.ReplyAsync("Første", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(path, "Andre prompt", TestContext.Current.CancellationToken);
+        await assistant.ReplyAsync("Andre", TestContext.Current.CancellationToken);
+
+        Assert.Equal("Første prompt", Assert.IsType<SystemChatMessage>(client.Requests[0][0]).Content[0].Text);
+        Assert.Equal("Andre prompt", Assert.IsType<SystemChatMessage>(client.Requests[1][0]).Content[0].Text);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RejectsMissingOrEmptySystemPrompt(bool empty)
+    {
+        using var directory = new TemporarySkillDirectory();
+        if (empty)
+            await File.WriteAllTextAsync(Path.Combine(directory.Path, "PROMPT.md"), "  \n", TestContext.Current.CancellationToken);
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["OPENAI_API_KEY"] = "test-key",
+            ["Config:Directory"] = directory.Path
+        }).Build();
+        var client = new TestChatClient((_, _) => Result("Svar"));
+        var assistant = TestServices.Assistant(client, new TestToolProvider(), CreateEmptySkillRegistry(),
+            configuration, new TestClock(), NullLogger<OpenAiVoiceAssistant>.Instance);
+
+        if (empty)
+            await Assert.ThrowsAsync<InvalidDataException>(() => assistant.ReplyAsync("Test", TestContext.Current.CancellationToken));
+        else
+            await Assert.ThrowsAsync<FileNotFoundException>(() => assistant.ReplyAsync("Test", TestContext.Current.CancellationToken));
+        Assert.Empty(client.Requests);
+    }
+
 #pragma warning disable OPENAI001
     [Theory]
     [InlineData("ask_user")]

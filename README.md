@@ -18,7 +18,8 @@ docker run --rm -p 8080:8080 -e OPPER_API_KEY marvin-api
 ```
 
 For serverinstallasjon med Docker Hub-imaget, kopier
-`samples/.env.example` til `samples/.env`, fyll inn verdiene og kjør:
+`samples/.env.example` til `samples/.env`, fyll inn verdiene og sørg for at
+`config/` med `PROMPT.md` og `skills/` ligger ved siden av `samples/`. Kjør:
 
 ```sh
 cd samples
@@ -161,10 +162,15 @@ konteksten ikke kan hentes eller forbindelsen brytes, fortsetter Marvin uten
 forhåndslastet kontekst og bruker tilgjengelige MCP-verktøy som før. Endringer
 i eksponering kan bruke opptil fem minutter på å gjenspeiles i katalogen.
 
-### Agent Skills
+### Systemprompt og Agent Skills
+
+Systemprompten ligger i `config/PROMPT.md`. Filen leses for hver ytring, slik at
+endringer brukes uten omstart. Mangler filen eller er den tom, feiler taleturen
+før modellen kontaktes. Prompten er en betrodd instruksjon; bare personer som
+skal kunne endre Marvins oppførsel, bør ha skrivetilgang.
 
 Ferdigheter følger det åpne [Agent Skills-formatet](https://agentskills.io/specification):
-legg én mappe per ferdighet under `skills/`, med obligatorisk `SKILL.md` og YAML-
+legg én mappe per ferdighet under `config/skills/`, med obligatorisk `SKILL.md` og YAML-
 frontmatter for `name` og `description`. Marvin sender katalogen med navn og
 beskrivelser til modellen, og laster hele `SKILL.md` først når en ferdighet velges.
 Filene leses på nytt for hver ytring. Foreløpig lastes bare `SKILL.md`; eventuelle
@@ -174,17 +180,27 @@ Ferdigheter kan gi domeneregler, men kan ikke overstyre grunnreglene.
 Eksempel:
 
 ```text
-skills/
-├── room-temperature/
-│   └── SKILL.md
-└── shopping-list/
-    └── SKILL.md
+config/
+├── PROMPT.md
+└── skills/
+    ├── room-temperature/
+    │   └── SKILL.md
+    └── shopping-list/
+        └── SKILL.md
 ```
 
-Docker-imaget inneholder ferdighetene i repoet. Compose monterer `../skills`
-read-only på `/app/skills`; `skills/` ligger dermed ved siden av `samples/` på
-hosten. Filene leses på nytt for hver ytring. En annen komplett mappe kan
-konfigureres med `Skills__Directory`.
+Docker-imaget inneholder standardprompt og ferdigheter. Compose monterer
+`../config` read-only på `/app/config`; vertsmappen må finnes og inneholde
+`PROMPT.md` og ønskede ferdigheter under `skills/`. Monteringen erstatter
+innholdet fra imaget. Ved oppgradering må eksisterende tilpassede ferdigheter
+flyttes fra `skills/` til `config/skills/`, og standard `config/PROMPT.md` kopieres
+til vertsmappen. Begge mappene ligger ved siden av `samples/` på verten.
+
+En annen konfigurasjonsmappe kan velges med `Config__Directory`; relative stier
+løses fra applikasjonens basismappe. Den eksisterende `Skills__Directory`
+overstyrer fortsatt bare ferdighetsmappen. Launch-profilen `marvin.api` bruker
+repoets `config/` direkte, slik at endringer også lastes på nytt under lokal
+utvikling. Uten launch-profil brukes `config/` i applikasjonens basismappe.
 
 **Enhetsstyring skjer uten ekstra bekreftelse.** WebSocket-endepunktet har ingen
 autentisering, så alle med tilgang kan sende forespørsler som styrer eksponerte

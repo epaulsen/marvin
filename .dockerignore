@@ -3,8 +3,8 @@
 !src/
 !src/marvin.api/
 !src/marvin.api/**
-!skills/
-!skills/**
+!config/
+!config/**
 src/marvin.api/appsettings.Development.json
 **/bin/
 **/obj/
